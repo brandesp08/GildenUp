@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Gilde der Abenteurer</title>
-<meta name="claude:search" content="Ein deutsches Fantasy-Rollenspiel im Browser. Man gestaltet eine eigene Figur mit Volk, Körperbau, Frisur, Farben und Klasse, gründet eine Gilde, nimmt im Dorf Aufträge wie 10 Schleime besiegen an, kämpft in Echtzeit, verdient Münzen und kauft Ausrüstung. Ausrüstung lässt man schmieden oder erbeutet sie von Monstern. Mit jeder Stufe verteilt man Statuspunkte. Ein Auto-Knopf lässt die Figur selbst kämpfen. Bunte detailreich gezeichnete 2D-Welt von oben mit belebtem Dorf. Action-RPG, Gildenspiel, Quest-Spiel.">
+<meta name="claude:search" content="Ein deutsches Fantasy-Rollenspiel im Browser. Man gestaltet eine eigene Figur mit Volk, Körperbau, Frisur, Farben und Klasse, gründet eine Gilde, nimmt im Dorf Aufträge wie 10 Schleime besiegen an, kämpft in Echtzeit, verdient Münzen und kauft Ausrüstung. Ausrüstung lässt man schmieden oder erbeutet sie von Monstern. Mit jeder Stufe verteilt man Statuspunkte. Ein Auto-Knopf lässt die Figur selbst kämpfen. Drei Speicherplätze sichern Spielstände. Bunte detailreich gezeichnete 2D-Welt von oben mit belebtem Dorf. Action-RPG, Gildenspiel, Quest-Spiel.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600;700&display=swap">
 <style>
@@ -64,10 +64,11 @@ dialog::backdrop{background:#1b0a1ecc}
 #body{overflow-y:auto;padding:14px 18px 20px;display:grid;gap:10px}
 .it{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--deep);border-radius:12px;padding:10px 12px}
 .it canvas{width:68px;height:68px}.it p{font-size:16px;color:var(--soft);line-height:1.3}
+.it.sl>.row{grid-column:1/-1}.it.sl .row button{flex:1}.ask b{flex:1 0 100%}.leer{width:68px;height:68px;border-radius:13px;border:2px dashed var(--plum2);display:grid;place-items:center;font-size:26px;font-weight:800;color:var(--soft)}
 .it .pay{color:var(--sun);font-weight:800}
 .it.off{opacity:.62}
 #esse{width:100%;aspect-ratio:640/230;border-radius:12px;display:block;background:#2a1f28}.mat{display:inline-flex;align-items:center;gap:8px}.mat i{width:18px;height:18px;border-radius:5px;flex:none;background:linear-gradient(135deg,#fff,var(--m) 45%,#0008);box-shadow:0 0 0 1px #0006}
-@media(max-width:480px){.it{grid-template-columns:60px minmax(0,1fr)}.it canvas{width:60px;height:60px}.it>button{grid-column:1/-1}}
+@media(max-width:480px){.it{grid-template-columns:60px minmax(0,1fr)}.it canvas{width:60px;height:60px}.it>button,.it>.row{grid-column:1/-1}.leer{width:60px;height:60px}}
 @media(max-width:640px){#make{grid-template-columns:minmax(0,1fr);grid-template-rows:38% minmax(0,1fr)}#form{padding-top:18px}#hud{padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -78,14 +79,14 @@ dialog::backdrop{background:#1b0a1ecc}
   <div class="two"><div><label for="nm">Name</label><input id="nm" maxlength="16" placeholder="Rowan"></div>
   <div><label for="gn">Name deiner Gilde</label><input id="gn" maxlength="22" placeholder="Goldene Eule"></div></div>
   <div id="opts" style="display:grid;gap:18px"></div>
-  <div id="end"><button type="button" id="rnd">Zufall</button><button class="go" id="start">Abenteuer beginnen</button></div>
+  <div id="end"><button type="button" id="ldo" hidden>Laden</button><button type="button" id="rnd">Zufall</button><button class="go" id="start">Abenteuer beginnen</button></div>
  </form>
 </main>
 <div id="game" hidden>
  <canvas id="cv" tabindex="0" aria-label="Spielwelt"></canvas>
  <div id="hud"><b id="who"></b><div class="bar"><i id="hpb"></i><span id="hpt"></span></div><div class="bar x"><i id="xpb"></i></div>
  <div class="stat"><span><i class="coin"></i><span id="co"></span></span><span id="rk"></span></div></div>
- <div id="side"><div class="row"><button id="auto" aria-pressed="false">Auto</button><button id="snd" aria-pressed="true">Ton</button><button id="menu">Held</button><button id="bag">Tasche</button></div><div id="track"></div></div>
+ <div id="side"><div class="row"><button id="auto" aria-pressed="false">Auto</button><button id="snd" aria-pressed="true">Ton</button><button id="menu">Held</button><button id="bag">Tasche</button><button id="sav">Speichern</button></div><div id="track"></div></div>
  <div id="toast" role="status"></div>
  <button id="act" class="go" hidden></button>
  <div id="help">WASD laufen, Leertaste angreifen, Q Spezial, R Trank, E betreten, T Auto, I Tasche</div>
@@ -690,7 +691,7 @@ $('form').onsubmit=e=>{e.preventDefault();audio();const n=$('nm').value.trim()||
  if(edit){S.look={...L};S.name=n;S.guild=g;S.hp=Math.min(S.hp,mhp())}
  else{S={v:1,look:{...L},name:n,guild:g,lvl:1,xp:0,coins:20,pot:2,wpn:0,arm:0,fame:0,q:[],done:{},ups:{train:0,quelle:0,schatz:0},crew:[],kills:0,zone:0,x:850,y:480};norm();S.hp=mhp()}
  play()};
-function creator(ed){edit=ed;L={...DEF,...(ed?S.look:{})};$('nm').value=ed?S.name:'';$('gn').value=ed?S.guild:'';$('mh').textContent=ed?'Neuer Look':'Erschaffe deinen Helden';$('start').textContent=ed?'Übernehmen':'Abenteuer beginnen';opts();$('make').hidden=false;$('game').hidden=true;$('form').scrollTop=0}
+function creator(ed){edit=ed;L={...DEF,...(ed?S.look:{})};$('nm').value=ed?S.name:'';$('gn').value=ed?S.guild:'';$('mh').textContent=ed?'Neuer Look':'Erschaffe deinen Helden';$('start').textContent=ed?'Übernehmen':'Abenteuer beginnen';opts();$('make').hidden=false;$('game').hidden=true;$('form').scrollTop=0;$('ldo').hidden=ed||!svAny()}
 function fit(cv){const r=Math.min(devicePixelRatio||1,[2,1.25,.9][eco]),b=cv.getBoundingClientRect(),w=Math.round(b.width*r),h=Math.round(b.height*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return[cv.getContext('2d'),b.width,b.height,r]}
 function mobHi(c,k,t,Q){const a=AQ;AQ=Math.min(4,Math.ceil(Q));mobF(c,k,{a:0,fx:1,col:AQ>2?'#57b868':'#58b767'},t);AQ=a}
 function drawPic(){const[c,w,h,r]=fit($('pic'));if(!w)return;c.setTransform(r,0,0,r,0,0);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#4f7fa8');g.addColorStop(.4,'#9dbccb');g.addColorStop(.7,'#eadfc6');c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -794,7 +795,7 @@ const bt=(a,t,dis,go=1)=>`<button data-a="${a}" ${go?'class="go"':''} ${dis?'dis
 let ft=1,made=0;const cost=k=>[Math.round(PRICE[ft]*SLOT[k][1]),ft*2],worse=()=>S.bag.filter(g=>power(g)<power(S.eq[g.s]));
 const gi=g=>`${{waffe:'wpn',brust:'arm',stiefel:'tempo'}[g.s]||g.s}:${g.t}:${g.r}`;
 const gear=(g,b,cmp)=>{const d=power(g)-power(S.eq[g.s]);return it(gi(g),gname(g),`<p><b style="color:${mix(RAR[g.r][1],.35)}">${RAR[g.r][0]}</b>${cmp?d>0?', stärker als angelegt':d<0?', schwächer als angelegt':', gleich stark':''}</p><p>${gtext(g)}</p>`,b)};
-function paint(){const r=rank(),n=RK[r+1];let t='',h='';
+function paint(){if(cur==='stand')return paintStand();const r=rank(),n=RK[r+1];let t='',h='';
  if(cur==='gilde'){t=S.guild;h=`<p>Gildenrang <b>${RK[r][0]}</b>, ${S.fame} Ruhm. ${n?`Noch ${n[1]-S.fame} Ruhm bis Rang ${n[0]}.`:'Ihr seid Legenden!'} Bis zu 3 Aufträge gleichzeitig.</p>`+
   [...QU].sort((a,b)=>{const s=q=>{const x=S.q.find(y=>y.id===q.id);return q.r>r?3:x?full(x)?0:1:2};return s(a)-s(b)}).map(q=>{const a=S.q.find(x=>x.id===q.id),l=q.r>r;return it(q.k,q.t,`<p>${q.s}, ${ZO[q.z].n}</p><p>${money(q.c)} und ${q.f} Ruhm</p>`,l?bt('','Ab Rang '+RK[q.r][0],1,0):a?full(a)?bt('fin:'+q.id,'Belohnung holen'):bt('drop:'+q.id,`${a.n}/${q.n} Abbrechen`,0,0):bt('take:'+q.id,'Annehmen',S.q.length>2),l)}).join('')+
   `<h3 style="margin-top:8px">Gilde ausbauen (${money(S.coins)})</h3>`+Object.entries(UPS).map(([k,u])=>{const l=S.ups[k],p=u[2]*(l+1);return it(k,`${u[0]}, Stufe ${l}`,`<p>${u[1]}</p>`,l>4?bt('','Voll ausgebaut',1,0):bt('up:'+k,`Für ${p} ausbauen`,S.coins<p))}).join('')}
@@ -812,14 +813,15 @@ function paint(){const r=rank(),n=RK[r+1];let t='',h='';
  if(cur==='held'){t=S.name;h=it('me',`${OPT.cls.v[S.look.cls]}, Stufe ${S.lvl}`,`<p>${S.xp} von ${need()} Erfahrung</p><p>${mhp()} Leben, ${Math.round(dmg())} Schaden</p>`)+
   `<h3 style="margin-top:8px">Statuspunkte: ${S.pts} frei</h3><p class="note" style="margin:0">Jede neue Stufe bringt ${PTS} Punkte.</p>`+Object.entries(ST).map(([k,u])=>{const v=S.st[k];return it(k==='kraft'?'wpn:'+S.wpn:k==='leben'?'pot':k==='abwehr'?'arm:'+S.arm:k==='tempo'?'tempo':'schatz',`${u[0]}: ${v}`,`<p>${u[1]} pro Punkt${u[2]<99?`, höchstens ${u[2]}`:''}</p>`,v>=u[2]?bt('','Maximum',1,0):`<button data-a="st:${k}" class="go" aria-label="${u[0]} erhöhen" ${S.pts?'':'disabled'}>+1</button>`)}).join('')+
   (Object.values(S.st).some(v=>v)?bt('reset','Punkte neu verteilen für 50 Münzen',S.coins<50,0):'')+it('wpn:'+S.wpn,'Ausrüstung',`<p>${Object.values(S.eq).filter(Boolean).map(gname).join(', ')||'Nur die Startwaffe'}</p><p>${S.pot} Tränke, ${S.ore} Erz</p>`,bt('gear','Ansehen',0,0))+it('train',S.guild,`<p>Rang ${RK[r][0]}, ${S.fame} Ruhm, ${Object.values(S.done).reduce((a,b)=>a+b,0)} Aufträge erfüllt, ${S.kills} Monster besiegt</p>`)+
-  `<p class="note">Auto (Taste T): Deine Figur erledigt angenommene Aufträge selbst, holt die Belohnung ab und nimmt den Auftrag erneut an. Du kannst jederzeit selbst eingreifen.</p><p class="note">Bewegen: WASD, Pfeiltasten oder auf dem Handy über die Karte wischen. Der Spielstand wird automatisch in diesem Browser gespeichert.</p>`+bt('new','Neues Spiel anfangen',0,0)}
- if(cur==='new'){t='Neues Spiel?';h=`<p>${esc(S.name)} und alle Fortschritte gehen verloren.</p><div class="row">${bt('wipe','Ja, neu anfangen')}${bt('back','Nein, weiterspielen',0,0)}</div>`}
+  `<p class="note">Auto (Taste T): Deine Figur erledigt angenommene Aufträge selbst, holt die Belohnung ab und nimmt den Auftrag erneut an. Du kannst jederzeit selbst eingreifen.</p><p class="note">Bewegen: WASD, Pfeiltasten oder auf dem Handy über die Karte wischen. Dieser Browser merkt sich automatisch, wo du zuletzt warst. Mit „Speichern“ legst du feste Spielstände an.</p>`+bt('stand','Spielstände',0,0)+bt('new','Neues Spiel anfangen',0,0)}
+ if(cur==='new'){t='Neues Spiel?';h=`<p>${esc(S.name)} und der Fortschritt seit dem letzten Speichern gehen verloren. Deine gespeicherten Plätze bleiben erhalten.</p><div class="row">${bt('wipe','Ja, neu anfangen')}${bt('back','Nein, weiterspielen',0,0)}</div>`}
  $('dt').textContent=t;$('body').innerHTML=(cur==='held'?h.replace(`<h3>${S.guild}</h3>`,()=>`<h3>${esc(S.guild)}</h3>`):h);$('body').querySelectorAll('canvas[data-i]').forEach(icon);hud()}
 const AQ_icon=(c,m,t)=>{if(m.k==='king')return king(c,m,t);if(m.k==='dragon')return dragon(c,t,m);({slime,boar,wolf,goblin,bat,skel})[m.k](c,m.k==='slime'?m:t,m.k==='slime'?t:m,m.col)};
 const worn=()=>({wpn:S.wpn,wr:S.eq.waffe?.r||0,arm:S.arm,helm:S.nohelm?0:S.eq.helm?.t,boots:S.eq.stiefel?.t});
 function icon(e){const c=e.getContext('2d');let[k,v,ra]=e.dataset.i.split(':');const GI={wpn:'waffe',arm:'brust',helm:'helm',ring:'ring'}[k]||(k==='tempo'&&v?'stiefel':0);c.scale(160/52,160/52);if(GI){const f=ra?RAR[ra][1]:'#8f97a8';rr(c,rgr(c,26,22,36,mix(f,-.3),mix(f,-.62),mix(f,-.84)),0,0,52,52,10);c.save();c.translate(26,26);gearArt(c,GI,+v,+ra||0);c.restore();P(c,0,c=>c.roundRect(1,1,50,50,9),f,2);return}rr(c,'#7fb8a4',0,0,52,52,10);c.beginPath();c.roundRect(0,0,52,52,10);c.clip();c.translate(26,46);
  if(MON[k]){const s={dragon:.25,king:.36,bat:.68,skel:.5,goblin:.62,wolf:.6,boar:.72}[k]||.85;if(k==='dragon')c.translate(4,-6);if(k==='bat')c.translate(0,2);c.scale(s,s);AQ_icon(c,{k,x:0,y:0,a:0,fx:1,hp:1,mx:1,col:'#59c96b'},.4)}
  else if(GAT[k]){c.scale(1.2,1.2);gather(c,k,1)}
+ else if(k==='slot'){const s=svGame(v);if(s){c.translate(-1,90);c.scale(1.3,1.3);hero(c,{...DEF,...s.look},{wpn:s.wpn,arm:s.arm,helm:s.nohelm?0:s.eq?.helm?.t,boots:s.eq?.stiefel?.t})}}
  else if(k==='me'||k==='crew'){c.translate(-1,90);c.scale(1.3,1.3);hero(c,k==='me'?S.look:CREW[v].l,k==='me'?worn():{})}
  else if(k==='pot'){el(c,'#fff8',0,-14,14);el(c,'#e8445a',0,-12,12,10);rr(c,'#fffb',-5,-34,10,10,2);rr(c,'#8a5530',-5,-38,10,6,2)}
  else if(k==='train'){c.translate(-2,-20);P(c,S.look.ban,c=>c.roundRect(-16,-17,36,36,6));c.translate(2,1);crest(c,S.look.crest,1.3,'#fff4ea')}
@@ -827,7 +829,7 @@ function icon(e){const c=e.getContext('2d');let[k,v,ra]=e.dataset.i.split(':');c
  else if(k==='tempo'){po(c,v?TC[v]:'#8a4a2c',[[-12,-36],[3,-36],[4,-18],[17,-12],[18,-3],[-12,-3]]);rr(c,'#4a2c22',-13,-5,32,5,2);rr(c,'#ffd046',-14,-37,19,6,2);for(const y of[-26,-18,-10])ln(c,'#fff4ea',2.5,-23,y,-16,y)}
  else if(k==='quelle'){c.scale(.42,.42);prop(c,{k:'well',x:0,y:-8,s:1})}
  else if(k==='schatz')for(const[x,y]of[[-10,-4],[2,-4],[13,-4],[-4,-12],[8,-12],[2,-20]])el(c,'#ffd046',x,y,8,6,'#b97a10',1.5)}
-$('body').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const[a,v]=b.dataset.a.split(':');let ok=()=>beep(660,.1,'triangle',.07,990);
+$('body').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const[a,v]=b.dataset.a.split(':');if(svClick(a,+v))return;if(a==='stand'){SV.ask=SV.msg='';cur='stand';paint();return}let ok=()=>beep(660,.1,'triangle',.07,990);
  if(a==='take'){S.q.push({id:v,n:0});ok()}
  if(a==='drop'){S.q=S.q.filter(q=>q.id!==v);if(!S.q.length)setAuto(false,1)}
  if(a==='fin')finish(v);
@@ -848,6 +850,37 @@ $('body').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retur
  if(a==='new'){cur='new'}if(a==='back')cur='held';
  if(a==='wipe'){try{localStorage.removeItem(KEY)}catch{}S=null;on=false;auto=false;$('auto').setAttribute('aria-pressed',false);props=[];$('dlg').close();creator(false);return}
  save();paint();($('body').querySelector(`[data-a="${b.dataset.a}"]:not(:disabled)`)||$('shut')).focus({preventScroll:true})};
+
+/* ---------- Spielstände: drei Plätze im Konto des Spielers, dazu immer eine Kopie im Browser ---------- */
+const SK='gilde-staende-1',SV={d:{},net:'wait',col:null,ask:'',msg:''};
+const svRead=()=>{try{const d=JSON.parse(localStorage.getItem(SK))||{};for(const n of[1,2,3])if(typeof d[n]?.at==='number'&&typeof d[n].s==='string')SV.d[n]=d[n]}catch{}},svWrite=()=>{try{localStorage.setItem(SK,JSON.stringify(SV.d));return true}catch{return false}};
+// Gelöschte Plätze bleiben als leerer Eintrag, damit andere Geräte die Löschung mitbekommen
+const svGame=n=>{try{const s=JSON.parse(SV.d[n]?.s||'null');return s?.v===1&&s.look&&CLS[s.look.cls]?s:null}catch{return null}},svAny=()=>[1,2,3].some(svGame);
+const svShow=()=>{$('ldo').hidden=edit||!svAny();if(cur==='stand'&&$('dlg').open){const f=document.activeElement?.dataset?.a;paintStand();if(f)($('body').querySelector(`[data-a="${f}"]`)||$('shut')).focus({preventScroll:true})}};
+async function svPut(n,s){const r={at:Math.max(Date.now(),(SV.d[n]?.at||0)+1),s};SV.d[n]=r;const here=svWrite();let there=false;if(SV.col)try{await SV.col.doc('platz'+n).set({...r});there=true}catch{}return there?2:here?1:0}
+async function svConnect(){svRead();svShow();try{const use=window.claude?.use;if(!use)throw 0;const[db,u]=await Promise.all([use('db'),use('user')]),id=await u?.id();if(!db||!id)throw 0;
+ const col=db.collection('data/users/'+id),slow=setTimeout(()=>{if(SV.net==='wait'){SV.net='off';svShow()}},10000);let first=true;
+ col.onSnapshot(q=>{const have={};for(const d of q.docs){const n=+d.id.replace('platz',''),r=d.data();if(!(n>0&&n<4)||typeof r?.at!=='number'||typeof r.s!=='string')continue;have[n]=r.at;if(!SV.d[n]||r.at>SV.d[n].at)SV.d[n]={at:r.at,s:r.s}}svWrite();
+  if(!q.metadata.fromCache){clearTimeout(slow);SV.net='on';SV.col=col;if(first){first=false;for(const n of[1,2,3])if(SV.d[n]&&!(have[n]>=SV.d[n].at))col.doc('platz'+n).set({...SV.d[n]}).catch(()=>{})}}svShow()},()=>{clearTimeout(slow);SV.net='off';SV.col=null;svShow()})}catch{SV.net='off';svShow()}}
+const svWhen=at=>new Date(at).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
+function paintStand(){const play=!!S&&on;$('dt').textContent='Spielstände';
+ $('body').innerHTML=`<p>${play?'Speichere deinen Fortschritt auf einem der drei Plätze und lade ihn, wann du willst.':'Wähle den Spielstand, mit dem du weiterspielen willst.'}</p><p class="note" role="status" style="margin:0">${SV.msg||(SV.net==='on'?'Die Plätze gehören zu deinem Konto. Du findest sie auch auf deinen anderen Geräten.':SV.net==='wait'?'Verbindung zu deinem Konto wird hergestellt …':'Dein Konto ist gerade nicht erreichbar. Gespeichert wird nur in diesem Browser.')}</p>`+
+ [1,2,3].map(n=>{const s=svGame(n),q=SV.ask.split(':'),me=q[1]===''+n;if(!s)return`<div class="it sl"><div class="leer">${n}</div><div><h3>Platz ${n}</h3><p>Noch leer</p></div>${play?`<div class="row">${bt('sv:'+n,'Hier speichern')}</div>`:''}</div>`;
+  return`<div class="it sl"><canvas width="160" height="160" data-i="slot:${n}"></canvas><div><h3>Platz ${n}: ${esc(s.name)}</h3><p>${OPT.cls.v[s.look.cls]}, Stufe ${+s.lvl||1}, Gilde ${esc(s.guild)}</p><p>${money(+s.coins||0)}, gespeichert am ${svWhen(SV.d[n].at)}</p></div>`+
+  (me?`<div class="row ask"><b>${{sv:'Diesen Spielstand überschreiben?',ld:'Laden? Was du seit dem letzten Speichern gespielt hast, geht verloren.',rm:'Spielstand endgültig löschen?'}[q[0]]}</b>${bt('ok:'+n,{sv:'Ja, überschreiben',ld:'Ja, laden',rm:'Ja, löschen'}[q[0]])}${bt('no','Abbrechen',0,0)}</div>`:`<div class="row">${play?bt('sv:'+n,'Speichern'):''}${bt('ld:'+n,'Laden',0,!play)}${bt('rm:'+n,'Löschen',0,0)}</div>`)+'</div>'}).join('')+
+ (play?'<p class="note">Zusätzlich merkt sich dieser Browser automatisch, wo du zuletzt warst.</p>':'');
+ $('body').querySelectorAll('canvas[data-i]').forEach(icon)}
+function svLoad(n){const s=svGame(n);if(!s)return;S=s;S.look={...DEF,...S.look};norm();if(!(S.hp>0))S.hp=mhp();edit=false;props=[];made=0;forgeG=null;sw=0;auto=false;$('auto').setAttribute('aria-pressed',false);SV.msg='';$('dlg').close();play()}
+// Knöpfe im Fenster. Gibt true zurück, wenn der Klick hierher gehörte
+function svClick(a,n){if(cur!=='stand')return false;const say=m=>{SV.msg=m;svShow()};
+ const doSave=()=>{save();say('Wird gespeichert …');svPut(n,JSON.stringify(S)).then(r=>{if(r)beep(660,.1,'triangle',.07,990);say(r===2?`Auf Platz ${n} gespeichert.`:r?`Auf Platz ${n} gespeichert, aber nur in diesem Browser.`:'Speichern hat nicht geklappt. Bitte versuche es noch einmal.')})};
+ let k=a;if(a==='ok')k='!'+SV.ask.split(':')[0];SV.ask='';
+ if(k==='sv'&&svGame(n)||k==='ld'&&S&&on||k==='rm'){SV.msg='';SV.ask=k+':'+n}
+ else if(k==='sv'||k==='!sv'){doSave();return true}
+ else if(k==='ld'||k==='!ld'){svLoad(n);return true}
+ else if(k==='!rm'){svPut(n,'').then(r=>say(r?`Platz ${n} ist wieder frei.`:'Löschen hat nicht geklappt.'));return true}
+ paintStand();($('body').querySelector('[data-a^="ok"]')||$('body').querySelector(`[data-a="${a}:${n}"]`)||$('shut')).focus({preventScroll:true});return true}
+const standOpen=()=>{SV.ask=SV.msg='';open('stand')};$('sav').onclick=standOpen;$('ldo').onclick=standOpen;
 
 /* ---------- Automatik ---------- */
 const LOOT={coin:1,ore:1,gear:1};let auto=false,side=0,sdir=1,chk=0,lx=0,ly=0;
@@ -928,6 +961,7 @@ function boot(d={}){let s=d.S;if(!s&&!d.mk)try{s=JSON.parse(localStorage.getItem
  if(s?.v===1){S=s;S.look={...DEF,...S.look};norm();if(!d.mk||!d.edit)play()}else creator(false);
  if(d.mk){if(S)Z=S.zone,P0.x=S.x,P0.y=S.y;creator(!!d.edit);L={...DEF,...d.L};$('nm').value=d.nm||'';$('gn').value=d.gn||'';opts();on=!!S}
  requestAnimationFrame(loop)}
+svConnect();
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script></body></html>
