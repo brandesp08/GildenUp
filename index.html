@@ -47,6 +47,8 @@ input{width:100%;min-height:46px;font-size:17px;border:2px solid var(--plum2);bo
 #side #menu.new{background:var(--sun);color:#3a1a10}
 #track{background:#43203fe8;border-radius:14px;padding:10px 12px;width:100%;font-size:15px;line-height:1.3;display:grid;gap:8px;pointer-events:none}
 #track em{font-style:normal;color:var(--sun);display:block}
+#game.frei>:not(#cv):not(#zeig){display:none}
+#zeig{position:absolute;right:12px;top:12px;padding:6px 12px;font-size:15px;background:#43203f99}#zeig:hover,#zeig:focus-visible{background:#43203f}
 #toast{position:absolute;left:50%;top:24%;transform:translateX(-50%);width:max-content;max-width:88vw;text-align:center;font:700 28px/1.1 "Grenze Gotisch",serif;background:var(--deep);padding:10px 20px 12px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .25s}
 #toast.on{opacity:1}
 #act{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);box-shadow:0 4px 0 #a86f0c;white-space:nowrap}
@@ -86,10 +88,11 @@ dialog::backdrop{background:#1b0a1ecc}
  <canvas id="cv" tabindex="0" aria-label="Spielwelt"></canvas>
  <div id="hud"><b id="who"></b><div class="bar"><i id="hpb"></i><span id="hpt"></span></div><div class="bar x"><i id="xpb"></i></div>
  <div class="stat"><span><i class="coin"></i><span id="co"></span></span><span id="rk"></span></div></div>
- <div id="side"><div class="row"><button id="auto" aria-pressed="false">Auto</button><button id="snd" aria-pressed="true">Ton</button><button id="menu">Held</button><button id="bag">Tasche</button><button id="sav">Speichern</button></div><div id="track"></div></div>
+ <div id="side"><div class="row"><button id="auto" aria-pressed="false">Auto</button><button id="snd" aria-pressed="true">Ton</button><button id="menu">Held</button><button id="bag">Tasche</button><button id="sav">Speichern</button><button id="weg">Ausblenden</button></div><div id="track"></div></div>
+ <button id="zeig" hidden>Einblenden</button>
  <div id="toast" role="status"></div>
  <button id="act" class="go" hidden></button>
- <div id="help">WASD laufen, Leertaste angreifen, Q Spezial, R Trank, E betreten, T Auto, I Tasche</div>
+ <div id="help">WASD laufen, Leertaste angreifen, Q Spezial, R Trank, E betreten, T Auto, I Tasche, H Ausblenden</div>
  <div id="pad"><button id="pot"></button><button id="skill"><i></i><span></span></button><button id="hit">Angriff</button></div>
 </div>
 <dialog id="dlg" aria-labelledby="dt"><div id="top"><h2 id="dt"></h2><button id="shut">Schließen</button></div><div id="body"></div></dialog>
@@ -760,7 +763,7 @@ function enter(z,x,y){Z=z;const o=ZO[z];let s=z*997+13;const r=()=>(s=(s*16807)%
  if(ZO[z+1])props.push({k:'sign',x:W-90,y:PY-62,s:1,d:1,t:ZO[z+1].n});if(z)props.push({k:'sign',x:90,y:PY-62,s:1,d:-1,t:ZO[z-1].n});
  P0.x=x;P0.y=y;bake(z);furnish(z);for(const[k,n]of Object.entries(o.mon))for(let i=0;i<n;i++)spawn(k);if(o.gat)for(let i=0;i<8;i++)putItem(o.gat);
  crew=S.crew.map((i,j)=>mkHero(i,j,x,y));cam.x=x;cam.y=y;hud()}
-function play(){$('make').hidden=true;$('game').hidden=false;on=true;if(!edit||!props.length)enter(S.zone,S.x,S.y);
+function play(){freeView(false);$('make').hidden=true;$('game').hidden=false;on=true;if(!edit||!props.length)enter(S.zone,S.x,S.y);
  toast(edit?'Steht dir gut!':S.kills||S.q.length||S.fame?'Willkommen zurück, '+S.name:'Willkommen in Lindenau! Geh zum Gildenhaus.',3600);edit=false;hud();save();$('cv').focus()}
 
 const QB=id=>QU.find(q=>q.id===id),full=q=>q.n>=QB(q.id).n;
@@ -792,7 +795,7 @@ const keys={},KM={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft
 const live=()=>on&&!$('game').hidden&&!$('dlg').open;
 addEventListener('keydown',e=>{if(!live()||e.ctrlKey||e.metaKey||e.altKey)return;audio();const k=KM[e.code];
  if(e.target.tagName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return;
- if(k){keys[k]=1;if(k==='hit')mouse=null;e.preventDefault()}else if(!e.repeat){if(e.code==='KeyE'||e.code==='Enter'){if(near){e.preventDefault();open(near)}}if(e.code==='KeyQ')special();if(e.code==='KeyR')potion();if(e.code==='KeyI')open('tasche');if(e.code==='KeyT')setAuto(!auto)}});
+ if(k){keys[k]=1;if(k==='hit')mouse=null;e.preventDefault()}else if(!e.repeat){if(e.code==='KeyE'||e.code==='Enter'){if(near){e.preventDefault();open(near)}}if(e.code==='KeyQ')special();if(e.code==='KeyR')potion();if(e.code==='KeyI')open('tasche');if(e.code==='KeyT')setAuto(!auto);if(e.code==='KeyH')freeView($('zeig').hidden);if(e.code==='Escape')freeView(false)}});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=0});
 const clear=()=>{for(const k in keys)keys[k]=0;joy=null;mouse=null};addEventListener('blur',()=>clear());
 let joy=null;const cv=$('cv'),toW=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left-b.width/2)/view[2]+cam.x,(e.clientY-b.top-b.height/2)/view[2]+cam.y]};
@@ -802,6 +805,9 @@ cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerType==='mouse'){mouse=null;key
 $('hit').onpointerdown=e=>{e.preventDefault();audio();mouse=null;keys.hit=1;$('hit').setPointerCapture(e.pointerId)};$('hit').onpointerup=$('hit').onpointercancel=()=>keys.hit=0;$('hit').onclick=e=>{if(!e.detail)attack()};$('hit').oncontextmenu=e=>e.preventDefault();
 $('skill').onclick=()=>{special();cv.focus()};$('pot').onclick=()=>{potion();cv.focus()};$('act').onclick=()=>near&&open(near);$('menu').onclick=()=>open('held');$('bag').onclick=()=>open('tasche');
 $('auto').onclick=()=>{setAuto(!auto);cv.focus()};
+// Freie Sicht: alle Anzeigen weg, nur der Knopf zum Zurückholen bleibt
+function freeView(v){$('game').classList.toggle('frei',v);$('zeig').hidden=!v}
+$('weg').onclick=()=>{freeView(true);cv.focus()};$('zeig').onclick=()=>{freeView(false);cv.focus()};
 $('snd').onclick=()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);cv.focus()};
 
 /* ---------- Fenster im Dorf ---------- */
