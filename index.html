@@ -157,6 +157,11 @@ const MON={
  bat:{n:'Fledermaus',hp:105,d:17,s:125,xp:34,c:[7,12],r:14},
  skel:{n:'Skelett',hp:180,d:24,s:78,xp:46,c:[10,18],r:17},
  dragon:{n:'Drache Aschezahn',hp:3400,d:38,s:55,xp:700,c:[350,450],r:60,boss:1}};
+// Starke Fassungen der Monster, nur für höhere Aufträge: Name, Mehrzahl, Lebensfaktor. Auftragsart = 'x_' + Monster
+const XM={slime:['Riesenschleim','Riesenschleime',9],boar:['Eberfürst','Eberfürsten',8],goblin:['Goblinhäuptling','Goblinhäuptlinge',7],wolf:['Schattenwolf','Schattenwölfe',7],bat:['Blutfledermaus','Blutfledermäuse',7],skel:['Knochenritter','Knochenritter',6],king:['Schleimkaiser','Schleimkaiser',4],dragon:['Erzdrache Aschezahn','Erzdrachen',2.2]};
+const ohneX=k=>k.replace('x_',''),artM=m=>m.ur?'x_'+m.k:m.k;
+// Werte eines Monsters; die starken wachsen mit deiner Stufe mit
+function werte(m){const D=MON[m.k];if(!m.ur)return D;const X=XM[m.k],l=S.lvl;return{...D,n:X[0],hp:Math.round(D.hp*X[2]*(1+l*.08)),d:Math.round(D.d*(1.5+l*.045)),s:D.s*1.1,xp:D.xp*5,c:D.c.map(v=>v*(D.boss?3:5)),r:Math.round(D.r*1.25)}}
 const GAT={herb:'Heilkraut',shroom:'Leuchtpilz',cryst:'Kristall',honig:'Honig',brief:'Brief',huhn:'Huhn',beere:'Waldbeeren',kiste:'Kiste',vase:'Vase',laterne:'Laterne',schuppe:'Drachenschuppe',glut:'Glutstein'};
 const W=1700,H=1000,PY=520;
 const ZO=[
@@ -165,7 +170,7 @@ const ZO=[
  {n:'Flüsterwald',g:'#357050',g2:'#24564a',p:'#9a7c5c',p2:'#6f5644',mon:{goblin:9,wolf:7,king:1},gat:'shroom',deco:'pine',k:46},
  {n:'Kristallhöhle',g:'#463f6e',g2:'#332c58',p:'#6d6292',p2:'#524878',mon:{bat:9,skel:9},gat:'cryst',deco:'rock',k:34,dark:1},
  {n:'Drachenhort',g:'#6a3440',g2:'#4c2232',p:'#8f5850',p2:'#6c3c3e',mon:{skel:5,dragon:1},deco:'rock',k:26,dark:1}];
-const RK=[['F',0],['E',30],['D',80],['C',160],['B',280],['A',440],['S',700]];
+const RK=[['F',0],['E',30],['D',80],['C',160],['B',280],['A',440],['S',700],['SS',1100],['SSS',1700],['Legende',2600]];
 const QU=[
  {id:'q1',t:'Schleimplage',s:'Besiege 10 Schleime',k:'slime',n:10,z:1,r:0,c:40,f:10,x:40},
  {id:'q2',t:'Kräuter für die Alchemistin',s:'Sammle 6 Heilkräuter',k:'herb',n:6,z:1,r:0,c:30,f:10,x:30},
@@ -549,8 +554,10 @@ function dragon(c,t,m){const f='#8f2430',D='#4a1220',H0='#c94a42',fl=Math.sin(t*
  if(!calm)for(let i=0;i<3;i++){const q=(t*2.6/T+i/3)%1;el(c,`rgba(90,70,80,${.35*(1-q)})`,40+q*12,-5-q*16,2+q*5)}c.restore()}
 function king(c,m,t){c.scale(2.7,2.7);slime(c,m,t*.6,'#3f94c4',1);c.translate(0,-29+Math.sin(t*2.4+m.a)*2);P(c,lgr(c,-11,0,11,0,'#fff0b0','#d8a030','#7a5210'),c=>{c.moveTo(-9,3);c.lineTo(-11,-8);c.lineTo(-5.4,-3);c.lineTo(0,-12);c.lineTo(5.4,-3);c.lineTo(11,-8);c.lineTo(9,3);c.quadraticCurveTo(0,5.4,-9,3)});P(c,0,c=>{c.moveTo(-9,1.4);c.quadraticCurveTo(0,4,9,1.4)},'#7a5210',1);for(const x of[-5.6,0,5.6])el(c,rgr(c,x-.4,.4,2,'#ffb0c0','#c0203a'),x,1+Math.abs(x)*-.05,1.5);for(const[x,y]of[[-11,-8],[0,-12],[11,-8]])el(c,'#fff0b0',x,y,1.2)}
 function mob(c,m,t){c.save();c.translate(m.x,m.y);const k=m.k;{const w=cl((m.weh-now)/.3,0,1),q=m.ag>now&&!calm?Math.sin((m.ag-now)/.34*Math.PI):0;if(!calm&&w)c.translate(Math.sin(now*70)*3.4*w,0);if(q)c.translate(m.ax*q*(m.boss?26:17),m.ay*q*12-q*(m.boss?22:9));if(m.fx<0)c.scale(-1,1);if(q||w&&!calm)c.scale(1+q*.1+w*.12,1+q*.06-w*.1);const e=cl((now-(m.neu||0))/.3,0,1);if(e<1&&!calm)c.scale(e,e)}
- mobF(c,k,m,t);
- if(m.eis>0){const h=m.boss?60:m.r+22;c.setTransform(c.getTransform());po(c,'#8fdcff88',[[-m.r-6,4],[-m.r-9,-h*.5],[-m.r*.4,-h*1.2],[m.r*.5,-h*1.05],[m.r+9,-h*.5],[m.r+6,4]],'#eafaff',1.6);po(c,'#ffffff77',[[-m.r-3,0],[-m.r-5,-h*.5],[-m.r*.4,-h*1.05],[-m.r*.3,-h*.5]])}c.restore();if(m.hp<m.mx&&!m.boss||m.hp<m.mx&&$('game').classList.contains('frei')){const w=m.boss?120:38,y=m.y-({dragon:182,king:132,skel:98,goblin:78,bat:72,wolf:80,boar:62}[k]||48);rr(c,'#2c1230',m.x-w/2-2,y-2,w+4,9,4);rr(c,'#ff5470',m.x-w/2,y,Math.max(3,w*m.hp/m.mx),5,2.5)}}
+ if(m.ur)c.scale(1.25,1.25);mobF(c,k,m,t);
+ if(m.eis>0){const h=m.boss?60:m.r+22;c.setTransform(c.getTransform());po(c,'#8fdcff88',[[-m.r-6,4],[-m.r-9,-h*.5],[-m.r*.4,-h*1.2],[m.r*.5,-h*1.05],[m.r+9,-h*.5],[m.r+6,4]],'#eafaff',1.6);po(c,'#ffffff77',[[-m.r-3,0],[-m.r-5,-h*.5],[-m.r*.4,-h*1.05],[-m.r*.3,-h*.5]])}c.restore();if(m.hp<m.mx&&!m.boss||m.hp<m.mx&&$('game').classList.contains('frei')){const w=m.boss?120:38,y=m.y-({dragon:182,king:132,skel:98,goblin:78,bat:72,wolf:80,boar:62}[k]||48)*(m.ur?1.25:1);rr(c,'#2c1230',m.x-w/2-2,y-2,w+4,9,4);rr(c,'#ff5470',m.x-w/2,y,Math.max(3,w*m.hp/m.mx),5,2.5)}if(m.ur&&m.hp>0)titel(c,m)}
+// Krone und Name über einem starken Gegner
+function titel(c,m){const k=m.k,y=m.y-({dragon:182,king:132,skel:98,goblin:78,bat:72,wolf:80,boar:62}[k]||48)*1.25-7,n=XM[k][0];c.save();c.font='800 13px Alegreya Sans,sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=3.5;c.strokeStyle='#2c1230';c.strokeText(n,m.x,y);c.fillStyle='#ffd98a';c.fillText(n,m.x,y);c.translate(m.x,y-13);po(c,'#ffc93c',[[-9,0],[-11,-10],[-5,-5],[0,-13],[5,-5],[11,-10],[9,0]],'#2c1230',1.4);el(c,'#ff5470',0,-4,1.8);c.restore()}
 
 function ore(c,s=1){c.save();c.scale(s,s);po(c,'#5d7391',[[-10,0],[-12,-8],[-4,-15],[6,-13],[11,-5],[8,0]],'#2c1230',1.2);po(c,'#a9c6e4',[[-12,-8],[-4,-15],[0,-8],[-6,-4]]);el(c,'#ffd046',5,-6,2);c.restore()}
 function gather(c,k,t){shade(c,0,0,10,4);if(k==='herb'){for(const a of[-.6,0,.6]){c.save();c.rotate(a);P(c,'#2f7d3a',c=>{c.moveTo(0,0);c.quadraticCurveTo(-7,-12,0,-22);c.quadraticCurveTo(7,-12,0,0)});c.restore()}for(const[x,y]of[[-9,-17],[0,-24],[9,-17]]){el(c,'#fff',x,y,4.5);el(c,'#f0567a',x,y,2.2)}}
@@ -1161,8 +1168,8 @@ const puff=(x,y,f,n=8)=>{for(let i=0;i<n;i++){const a=R(0,T),v=R(30,120);fx.push
 
 function solid(x,y,r){if(Z===0)for(const b of HO)if(x>b.x-b.w/2-r&&x<b.x+b.w/2+r&&y>b.y-90&&y<b.y+4)return true;for(const p of props)if(p.c&&Math.hypot((x-p.x),(y-p.y)*1.5)<p.c+r*.6)return true;return false}
 function move(o,dx,dy,r,fly){const X=cl(o.x+dx,o===P0?0:30,o===P0?W:W-30),Y=cl(o.y+dy,70,H-20);if(fly||!solid(X,o.y,r)||solid(o.x,o.y,r))o.x=X;if(fly||!solid(o.x,Y,r)||solid(o.x,o.y,r))o.y=Y}
-function spawn(k){const d=MON[k];let x,y,i=0;do{x=d.boss?(k==='king'?1360:1250):R(260,W-120);y=d.boss?(k==='king'?230:500):R(100,H-50)}while(!d.boss&&i++<40&&(solid(x,y,24)||Math.hypot(x-P0.x,y-P0.y)<330));
- ms.push({k,x,y,hx:x,hy:y,hp:d.hp,mx:d.hp,r:d.r,boss:d.boss,a:R(0,T),fx:1,cd:0,w:0,vx:0,vy:0,hurt:0,ang:0,weh:0,ag:0,neu:now,col:pick(['#59c96b','#59c96b','#4fb8d8','#f08ab0'])})}
+function spawn(k,ur){const d=werte({k,ur});let x,y,i=0;do{x=d.boss?(k==='king'?1360:1250):R(260,W-120);y=d.boss?(k==='king'?230:500):R(100,H-50)}while(!d.boss&&i++<40&&(solid(x,y,24)||Math.hypot(x-P0.x,y-P0.y)<330));
+ ms.push({k,ur,x,y,hx:x,hy:y,hp:d.hp,mx:d.hp,r:d.r,boss:d.boss,a:R(0,T),fx:1,cd:0,w:0,vx:0,vy:0,hurt:0,ang:0,weh:0,ag:0,neu:now,col:ur?'#f0a830':pick(['#59c96b','#59c96b','#4fb8d8','#f08ab0'])})}
 function putItem(k){let x,y,i=0;do{x=R(150,W-120);y=R(110,H-50)}while(i++<40&&solid(x,y,20));items.push({x,y,k})}
 function enter(z,x,y){Z=z;fx=[];bf.klingen=0;tl.clear();wirb=hop=stopp=0;const o=ZO[z];let s=z*997+13;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<5;i++)r();ms=[];items=[];shots=[];spawnQ=[];props=[];
  for(let i=0;i<570;i++)r();
@@ -1170,7 +1177,7 @@ function enter(z,x,y){Z=z;fx=[];bf.klingen=0;tl.clear();wirb=hop=stopp=0;const o
  for(let i=0,t=0;i<o.k&&t<400;t++){const x=70+r()*(W-140),y=95+r()*(H-120),q=.8+r()*.5,v=r();if(Math.abs(y-PY)<95||z===0&&(x>250&&x<1450&&y>120&&y<920)||z===4&&x>1000&&x<1500||z===2&&Math.hypot(x-1360,y-230)<150)continue;if(props.some(p=>Math.hypot(p.x-x,p.y-y)<72))continue;props.push({k:o.deco,x,y,s:q,v,c:o.deco==='rock'?24:12});i++}
  for(let x=20;x<W;x+=74+r()*22)props.push({k:o.deco,x,y:58+r()*14,s:1+r()*.3,v:r()});
  if(ZO[z+1])props.push({k:'sign',x:W-90,y:PY-62,s:1,d:1,t:ZO[z+1].n});if(z)props.push({k:'sign',x:90,y:PY-62,s:1,d:-1,t:ZO[z-1].n});
- P0.x=x;P0.y=y;bake(z);furnish(z);for(const[k,n]of Object.entries(o.mon))for(let i=0;i<n;i++)spawn(k);if(o.gat)for(let i=0;i<8;i++)putItem(o.gat);for(const k of FUND)if(S.q.some(q=>QB(q.id).k===k&&QB(q.id).z===z&&!full(q)))for(let i=0;i<8;i++)putItem(k);
+ P0.x=x;P0.y=y;bake(z);furnish(z);{const X=[...new Set(stark(z))];for(const[k,n]of Object.entries(o.mon))if(!(MON[k].boss&&X.includes(k)))for(let i=0;i<n;i++)spawn(k);for(const k of X)for(let i=0;i<(MON[k].boss?1:4);i++)spawn(k,1)}if(o.gat)for(let i=0;i<8;i++)putItem(o.gat);for(const k of FUND)if(S.q.some(q=>QB(q.id).k===k&&QB(q.id).z===z&&!full(q)))for(let i=0;i<8;i++)putItem(k);
  crew=S.crew.map((i,j)=>mkHero(i,j,x,y));cam.x=x;cam.y=y;hud()}
 function play(){freeView(false);$('make').hidden=true;$('game').hidden=false;on=true;if(!edit||!props.length)enter(S.zone,S.x,S.y);
  toast(edit?'Steht dir gut!':S.kills||S.q.length||S.fame?'Willkommen zurück, '+S.name:'Willkommen in Lindenau! Geh zum Gildenhaus.',3600);edit=false;hud();save();$('cv').focus()}
@@ -1246,7 +1253,7 @@ function kraft(a,m,C,hs){const e=C.el,x=m.x,y=m.y,cb=hs.cr;a.fa=[x-a.x,y-a.y].ma
 
 // Weitere Aufträge: [Titel, Ziel, Anzahl, Gebiet, Rang, Münzen, Ruhm, Erfahrung, Auftraggeber]
 const PLUR={slime:'Schleime',boar:'Wildschweine',goblin:'Goblins',wolf:'Wölfe',bat:'Fledermäuse',skel:'Skelette',herb:'Heilkräuter',shroom:'Leuchtpilze',cryst:'Kristalle',honig:'Honigtöpfe',brief:'verlorene Briefe',huhn:'entlaufene Hühner',beere:'Körbe Waldbeeren',kiste:'gestohlene Kisten',vase:'alte Vasen',laterne:'Grubenlaternen',schuppe:'Drachenschuppen',glut:'Glutsteine'};
-const ziel=(k,n)=>k==='mon'?`Besiege ${n} beliebige Monster`:k==='ore'?`Sammle ${n} Erz`:k==='coin'?`Sammle ${n} Münzen ein`:k==='king'?n>1?`Besiege den Schleimkönig ${n}-mal`:'Besiege den Schleimkönig':k==='dragon'?n>1?`Besiege den Drachen ${n}-mal`:'Besiege den Drachen':MON[k]?`Besiege ${n} ${PLUR[k]}`:`Sammle ${n} ${PLUR[k]}`;
+const ziel=(k,n)=>k[1]==='_'?`Besiege ${n>1?n+' '+XM[ohneX(k)][1]:MON[ohneX(k)].boss?'den '+XM[ohneX(k)][0].replace('Erzdrache ','Erzdrachen '):'1 '+XM[ohneX(k)][0]}`:k==='mon'?`Besiege ${n} beliebige Monster`:k==='ore'?`Sammle ${n} Erz`:k==='coin'?`Sammle ${n} Münzen ein`:k==='king'?n>1?`Besiege den Schleimkönig ${n}-mal`:'Besiege den Schleimkönig':k==='dragon'?n>1?`Besiege den Drachen ${n}-mal`:'Besiege den Drachen':MON[k]?`Besiege ${n} ${PLUR[k]}`:`Sammle ${n} ${PLUR[k]}`;
 const auf=(id,[t,k,n,z,r,c,f,x,g],o)=>({id,t,s:ziel(k,n),k,n,z,r,c,f,x,g,...o});
 const MEHR=[
  ['Ausgebüxt','huhn',5,1,0,35,10,35,'Meine Hühner sind auf und davon! Bitte fang sie ein.'],
@@ -1292,6 +1299,27 @@ const MEHR=[
  ['Letzte Bastion','mon',50,4,6,1900,120,1800,'Halte den Hort, bis der letzte Knochen liegt.']];
 MEHR.forEach((m,i)=>QU.push(auf('n'+(i+1),m)));
 // Geschichten: jeder Teil einmalig, der nächste öffnet sich danach; am Ende wartet Ausrüstung (Stufe, Qualität)
+// Meisteraufträge: starke Gegner, dazu sichere Ausrüstung (Stufe, Qualität)
+const MEI=[
+ ['Riesen auf der Wiese','x_slime',5,1,3,380,40,400,'Die Schleime sind über Nacht gewachsen. Sehr gewachsen.',[3,1]],
+ ['Die Eberfürsten','x_boar',5,1,4,520,46,540,'Selbst die Keiler gehen ihnen aus dem Weg.',[3,1]],
+ ['Rat der Häuptlinge','x_goblin',6,2,4,720,56,760,'Sechs Häuptlinge an einem Feuer. Das verheißt nichts Gutes.',[4,1]],
+ ['Schatten im Flüsterwald','x_wolf',6,2,5,900,66,950,'Man hört sie nicht. Man sieht nur ihre Augen.',[4,1]],
+ ['Der Schleimkaiser','x_king',1,2,5,1400,90,1200,'Über jedem König steht ein Kaiser.',[4,2]],
+ ['Blutrote Schwingen','x_bat',8,3,6,1500,90,1500,'Diese Fledermäuse trinken keinen Nektar.',[5,1]],
+ ['Die Knochenritter','x_skel',8,3,6,1900,110,1900,'Einst dienten sie einem König. Heute dienen sie niemandem.',[5,1]],
+ ['Der große Hortraub','coin',1500,4,6,1800,95,1700,'Nimm alles mit, was glänzt.',0],
+ ['Der Wald bebt','mon',120,2,7,2900,150,2900,'Hundertzwanzig. Ich habe zweimal gezählt.',0],
+ ['Erz für hundert Klingen','ore',40,3,7,3000,150,3000,'Die Schmiede rüstet die ganze Gilde neu aus.',[5,1]],
+ ['Die Grabwache','x_skel',15,4,7,3600,170,3600,'Sie bewachen den Erzdrachen. Oder umgekehrt?',[5,2]],
+ ['Der Erzdrache erwacht','x_dragon',1,4,7,4200,190,3600,'Aschezahn hat bisher nur gespielt.',[5,2]],
+ ['Die Rudelführer','x_wolf',20,2,8,4400,200,4500,'Ohne Führer zerfällt das Rudel.',[5,2]],
+ ['Nacht der Blutschwingen','x_bat',25,3,8,5000,220,5000,'Einmal im Jahr kommen sie alle.',[5,2]],
+ ['Das Kaiserreich fällt','x_king',4,2,8,5400,230,4800,'Vier Kaiser, ein Thron, sehr viel Glibber.',[5,2]],
+ ['Das letzte Aufgebot','mon',200,4,8,6200,250,6200,'Halte den Hort. Egal, wie viele kommen.',[5,2]],
+ ['Vierzig Ritter','x_skel',40,3,9,10000,350,9500,'Nur Legenden nehmen diesen Zettel von der Tafel.',[5,3]],
+ ['Dreifache Finsternis','x_dragon',3,4,9,12000,420,10000,'Der Himmel über dem Hort brennt.',[5,3]]];
+MEI.forEach((m,i)=>QU.push(auf('m'+(i+1),m,{m:1,lohn:m[9]})));
 const GES=[
  {n:'Das gestohlene Siegel',lohn:[3,2],l:[
   ['Der leere Schrein','slime',5,1,0,45,10,45,'Das Siegel unserer Gilde ist weg! Am Schrein klebt nur Schleim.'],
@@ -1316,10 +1344,24 @@ const GES=[
   ['Diener aus Knochen','skel',18,4,4,580,50,600,'Sie bewachen etwas. Ein Ei vielleicht?'],
   ['Zeichen auf den Schuppen','schuppe',9,4,5,640,56,660,'Auf jeder Schuppe steht ein Teil der Karte.'],
   ['Der Zorn des Drachen','dragon',1,4,5,1200,90,1000,'Er weiß, dass wir hier sind.'],
-  ['Das letzte Feuer','dragon',3,4,6,3800,200,3000,'Dreimal kehrt er zurück. Dreimal musst du siegen.']]}];
+  ['Das letzte Feuer','dragon',3,4,6,3800,200,3000,'Dreimal kehrt er zurück. Dreimal musst du siegen.']]},
+ {n:'Die Krone der Wildnis',lohn:[5,2],l:[
+  ['Ein Brief ohne Absender','brief',10,1,4,420,40,430,'„Die Starken sammeln sich.“ Mehr stand da nicht.'],
+  ['Wer wird hier groß?','x_slime',8,1,4,620,52,640,'Jemand füttert die Schleime. Mit Magie.'],
+  ['Häuptling über alle','x_goblin',8,2,5,980,70,1000,'Die Goblins sprechen von einer Krone.'],
+  ['Die stillen Jäger','x_wolf',10,2,5,1300,84,1300,'Die Schattenwölfe bewachen den Weg zum Thron.'],
+  ['Die Krone zerbricht','x_king',2,2,6,2600,140,2300,'Nimm ihm die Krone ab, bevor er noch größer wird.']]},
+ {n:'Das Ende der Nacht',lohn:[5,3],l:[
+  ['Erloschene Laternen','laterne',12,3,7,1900,110,1900,'In der Höhle brennt kein Licht mehr. Kein einziges.'],
+  ['Flügel der Finsternis','x_bat',15,3,7,3200,160,3200,'Sie trinken das Licht.'],
+  ['Der Eid der Ritter','x_skel',20,3,8,4600,210,4600,'Sie haben geschworen, niemanden durchzulassen.'],
+  ['Glut gegen die Dunkelheit','glut',20,4,8,3600,180,3600,'Nur Drachenglut kann die Nacht vertreiben.'],
+  ['Morgengrauen','x_dragon',2,4,9,11000,400,9000,'Besiege die Finsternis, dann geht die Sonne auf.']]}];
 GES.forEach((G,g)=>G.l.forEach((m,i)=>QU.push(auf(`g${g}${i}`,m,{ge:g,te:i,einmal:1,nach:i?`g${g}${i-1}`:0,lohn:i===G.l.length-1?G.lohn:0}))));
 // Trifft ein Ereignis (Monster, Fundstück, Münze) auf den Auftrag zu?
 const passt=(b,k)=>b.k===k?k!=='ore'&&k!=='coin'||Z===b.z:b.k==='mon'&&!!MON[k]&&Z===b.z;
+// Welche starken Gegner braucht gerade ein laufender Auftrag in diesem Gebiet?
+const stark=z=>S.q.filter(q=>!full(q)).map(q=>QB(q.id)).filter(b=>b.z===z&&b.k[1]==='_').map(b=>ohneX(b.k));
 const jagd=b=>b.k==='mon'||b.k==='ore'||b.k==='coin'?Object.keys(ZO[b.z].mon).filter(k=>!MON[k].boss):[b.k];
 // Nur was zu einem laufenden Auftrag gehört, liegt als Fundsache herum
 const FUND=['honig','brief','huhn','beere','kiste','vase','laterne','schuppe','glut'],gesucht=k=>S.q.some(q=>QB(q.id).k===k&&!full(q));
@@ -1327,21 +1369,21 @@ const offenQ=q=>!(q.einmal&&S.done[q.id])&&(!q.nach||S.done[q.nach]>0);
 // Tagesaufträge: drei am Tag, größer und mit doppeltem Lohn; angefangene bleiben, bis sie fertig sind
 const tagNr=()=>{const d=new Date();return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()};
 function tagNeu(){const n=tagNr();if(S.tag?.d===n)return;const alt=(S.tag?.l||[]).filter(t=>S.q.some(q=>q.id===t.id)),r=rng(n%99991),o=rank(),P=QU.filter(q=>!q.einmal&&q.r<=o&&q.r>=o-2),l=[];
- for(let i=0;i<3&&P.length;i++){const b=P.splice(Math.floor(r(0,P.length)),1)[0],m=MON[b.k]?.boss?b.n:Math.ceil(b.n*1.3);l.push({...b,id:`t${n}${i}`,t:b.t,s:ziel(b.k,m),n:m,c:Math.round(b.c*2.4/5)*5,f:Math.round(b.f*1.6),x:Math.round(b.x*1.6),tag:n})}
+ for(let i=0;i<3&&P.length;i++){const b=P.splice(Math.floor(r(0,P.length)),1)[0],m=MON[ohneX(b.k)]?.boss?b.n:Math.ceil(b.n*1.3);l.push({...b,id:`t${n}${i}`,t:b.t,s:ziel(b.k,m),n:m,c:Math.round(b.c*2.4/5)*5,f:Math.round(b.f*1.6),x:Math.round(b.x*1.6),tag:n})}
  S.tag={d:n,l:[...alt.filter(a=>!l.some(b=>b.id===a.id)),...l]}}
 // Was die Automatik nach einem abgegebenen Auftrag annimmt
 function weiter(b){const o=rank(),frei=q=>q&&q.r<=o&&offenQ(q)&&!S.q.some(x=>x.id===q.id);if(!b.einmal&&!b.tag)return b.id;
  const f=b.einmal&&QU.find(q=>q.nach===b.id);if(frei(f))return f.id;
- const P=QU.filter(q=>!q.einmal&&q.z===b.z&&q.r<=b.r&&frei(q));return P.length?pick(P).id:S.q.length?0:'q1'}
+ const P=QU.filter(q=>!q.einmal&&!q.m===!b.m&&q.z===b.z&&q.r<=b.r&&frei(q));return P.length?pick(P).id:S.q.length?0:'q1'}
 let qf='';
-const TAFEL=[['ge','Geschichten'],['ta','Heute'],['1','Wiese'],['2','Wald'],['3','Höhle'],['4','Hort']];
-const qIcon=q=>q.k==='mon'?jagd(q)[0]:q.k==='coin'?'schatz':q.k;
+const TAFEL=[['ge','Geschichten'],['ta','Heute'],['me','Meister'],['1','Wiese'],['2','Wald'],['3','Höhle'],['4','Hort']];
+const qIcon=q=>q.k==='mon'?jagd(q)[0]:q.k==='coin'?'schatz':ohneX(q.k);
 function qKarte(q){const r=rank(),a=S.q.find(x=>x.id===q.id),l=q.r>r&&!a,L=q.lohn,zus=L?`, dazu <b style="color:${mix(RAR[L[1]][1],.35)}">${RAR[L[1]][0].toLowerCase()}e Ausrüstung</b>`:'';
  return it(qIcon(q),q.t,`${q.ge!=null?`<p><b>${GES[q.ge].n}</b>, Teil ${q.te+1} von ${GES[q.ge].l.length}</p>`:''}${q.g?`<p class="sagt">„${q.g}“</p>`:''}<p>${q.s}, ${ZO[q.z].n}</p><p>${money(q.c)} und ${q.f} Ruhm${zus}</p>`,l?bt('','Ab Rang '+RK[q.r][0],1,0):a?full(a)?bt('fin:'+q.id,'Belohnung holen'):bt('drop:'+q.id,`${a.n}/${q.n} Abbrechen`,0,0):bt('take:'+q.id,'Annehmen',S.q.length>2),l)}
-function tafel(){tagNeu();const r=rank(),da=q=>offenQ(q)&&!S.q.some(x=>x.id===q.id),G={ge:QU.filter(q=>q.ge!=null&&da(q)),ta:S.tag.l.filter(q=>q.tag===S.tag.d&&!q.ok&&da(q))};for(const z of'1234')G[z]=QU.filter(q=>q.ge==null&&q.z===+z&&da(q)).sort((a,b)=>a.r-b.r);
+function tafel(){tagNeu();const r=rank(),da=q=>offenQ(q)&&!S.q.some(x=>x.id===q.id),G={ge:QU.filter(q=>q.ge!=null&&da(q)),ta:S.tag.l.filter(q=>q.tag===S.tag.d&&!q.ok&&da(q)),me:QU.filter(q=>q.m&&da(q))};for(const z of'1234')G[z]=QU.filter(q=>q.ge==null&&!q.m&&q.z===+z&&da(q)).sort((a,b)=>a.r-b.r);
  if(!qf)qf=S.done.q1||S.fame>20?'ge':'1';const fertig=GES.filter((g,i)=>S.done[`g${i}${g.l.length-1}`]);
  return(S.q.length?`<h3>Deine Aufträge, ${S.q.length} von 3</h3>`+[...S.q].sort((a,b)=>full(b)-full(a)).map(q=>qKarte(QB(q.id))).join(''):'')+`<h3 style="margin-top:8px">Auftragstafel</h3><div class="row tafel" role="group" aria-label="Aufträge wählen">`+TAFEL.map(([k,n])=>`<button data-a="qf:${k}" aria-pressed="${qf===k}">${n} <small>${G[k].filter(q=>q.r<=r).length}</small></button>`).join('')+'</div>'+
- (qf==='ta'?'<p>Jeden Tag drei neue Aufträge mit mehr als doppeltem Lohn.</p>':'')+(G[qf].map(qKarte).join('')||`<p>${qf==='ta'?'Für heute hast du alles angenommen. Morgen hängen neue hier.':'Hier ist gerade nichts offen.'}</p>`)+(qf==='ge'&&fertig.length?`<p>Abgeschlossen: ${fertig.map(g=>g.n).join(', ')}</p>`:'')}
+ (qf==='ta'?'<p>Jeden Tag drei neue Aufträge mit mehr als doppeltem Lohn.</p>':qf==='me'?'<p>Harte Aufträge für erfahrene Gilden. Die Gegner sind größer, stärker und wachsen mit deiner Stufe.</p>':'')+(G[qf].map(qKarte).join('')||`<p>${qf==='ta'?'Für heute hast du alles angenommen. Morgen hängen neue hier.':'Hier ist gerade nichts offen.'}</p>`)+(qf==='ge'&&fertig.length?`<p>Abgeschlossen: ${fertig.map(g=>g.n).join(', ')}</p>`:'')}
 const QB=id=>QM.get(id)||S.tag?.l.find(q=>q.id===id),QM=new Map(QU.map(q=>[q.id,q])),full=q=>q.n>=QB(q.id).n;
 /* ---------- Erlernbare Fertigkeiten ---------- */
 // Zeichen auf einem 24er-Raster, für Knöpfe (SVG) und Fenster (Leinwand)
@@ -1400,13 +1442,13 @@ function kopf(e,L,o,f){const c=e.getContext('2d');c.setTransform(1,0,0,1,0,0);c.
 function uiStep(dt){if((uiT-=dt)>0)return;uiT=.1;if($('game').classList.contains('frei'))return;kreis($('skill'),scd/6,'kq');tx('kn',scd>0?Math.ceil(scd):'');S.slots.forEach((k,i)=>{const t=k?skc[k]||0:0;kreis($('s'+i),k?t/FK[k].cd:0,'q'+i);tx('n'+i,t>0?Math.ceil(t):'')});
  const mm=miene(P0,0,S.hp/mhp()),key=[lkey(S.look),mm,JSON.stringify(worn())].join();if(AZ.kopf!==key){AZ.kopf=key;kopf($('kopf'),S.look,{...worn(),mm},'#c9a04a')}
  crew.forEach((a,i)=>{const e=$('tb'+i);if(!e)return hud();br('tb'+i,a.ko?0:a.hp/hStat(a.i).hp);const q=(a.ko?'ko':'')+JSON.stringify(hEq(a.i));if(AZ['tm'+i]!==q){AZ['tm'+i]=q;const k=e.previousElementSibling;k.style.filter=a.ko?'grayscale(1)':'';kopf(k,CREW[a.i].l,{...hWorn(a.i),mm:a.ko?'ko':''},RAR[CREW[a.i].s][1])}});
- const b=ms.find(m=>m.boss&&m.hp>0&&(m.ang>0||m.hp<m.mx)&&Math.hypot(m.x-P0.x,m.y-P0.y)<620);if($('boss').hidden===!!b)$('boss').hidden=!b;if(b){tx('bn',MON[b.k].n);br('bb',b.hp/b.mx)}}
+ const b=ms.find(m=>m.boss&&m.hp>0&&(m.ang>0||m.hp<m.mx)&&Math.hypot(m.x-P0.x,m.y-P0.y)<620);if($('boss').hidden===!!b)$('boss').hidden=!b;if(b){tx('bn',werte(b).n);br('bb',b.hp/b.mx)}}
 function mehr(v){$('mehr').hidden=!v;$('mn').setAttribute('aria-expanded',!!v)}
 function count(k,x,y,m=1){for(const q of S.q){const b=QB(q.id);if(passt(b,k)&&!full(q)){q.n=Math.min(b.n,q.n+m);if(k!=='coin')pop(x,y-70,`${q.n}/${b.n}`,'#ffd046');if(full(q)){toast('Auftrag erfüllt: '+b.t);fan();jubeln()}}}}
 function gainXp(n){S.xp+=Math.round(n*(1+skl('wissen')*.1));while(S.xp>=need()){S.xp-=need();S.lvl++;S.pts+=PTS;S.hp=mhp();{const n=Object.values(FK).filter(f=>f.r===S.lvl).map(f=>f.n);toast(`Stufe ${S.lvl}! `+(n.length?'Neu lernbar: '+n.join(', '):`+${PTS} Statuspunkte`),3200)};fan();jubeln(2.2);fxn('rune',1.3,{x:P0.x,y:P0.y,el:'heilig',z:86,r:0,bo:1});streu(P0.x,P0.y-40,'heilig',22,210)}}
 function hurtM(m,d,ax,ay,kb=70,cb,el=elP()){if(m.hp<=0)return;const cr=Math.random()<.12+(cb??tot('glueck')*.01);if(bf.schrei>0)d*=1.15+bf.sl*.1;d=Math.round(d*R(.88,1.12)*(cr?1.8:1));m.hp-=d;if(cb===undefined){const v=skl('vampir'),z=skl('doppel');if(v&&S.hp<mhp()){S.hp=Math.min(mhp(),S.hp+d*(.01+v*.02));hud()}if(z&&m.hp>0&&Math.random()<z*.08+.02){const D=d*.5;spaeter(.12,()=>{fxn('kreuz',.24,{x:m.x,y:m.y-m.r,el:'schatten',r:.4,z:40});hurtM(m,D,ax,ay,10,0,'schatten')})}}m.hurt=.12;m.weh=now+.3;m.ang=6;const l=Math.hypot(m.x-ax,m.y-ay)||1;if(!m.boss){m.vx+=(m.x-ax)/l*kb*3;m.vy+=(m.y-ay)/l*kb*3}
  treffer(m.x+R(-6,6),m.y-m.r-6,el,cr,Math.atan2(m.y-ay,m.x-ax));if(cb!==undefined)stopp=0;pop(m.x+R(-8,8),m.y-m.r*2-22,d+(cr?'!':''),cr?'#ffd046':'#fff');beep(cr?240:170,.09,'triangle',.06,70);zisch(cr?.06:.03,cr?1500:900,.09);
- if(m.hp<=0){const D=MON[m.k];S.kills++;fxn('tod',m.boss?1:.45,{x:m.x,y:m.y,r:now,m:{...m,weh:now+9,cd:0,go:0}});fxn('welle',.35,{x:m.x,y:m.y,el,z:m.boss?150:42,bo:1});streu(m.x,m.y-m.r,el,m.boss?30:9,m.boss?260:150);if(m.boss){jubeln(3);if(!calm)shake=9}puff(m.x,m.y,m.k==='slime'?m.col:'#fff4ea',m.boss?40:12);let c=Math.round(R(...D.c)*gold()),n=Math.min(m.boss?14:3,c);for(let i=0;i<n;i++)items.push({x:m.x+R(-20,20)*(m.boss?3:1),y:m.y+R(-12,12)*(m.boss?3:1),k:'coin',v:Math.floor(c/n)+(i<c%n?1:0)});if(Math.random()<OREP||m.boss)items.push({x:m.x-14,y:m.y+8,k:'ore',v:m.boss?8:1});if(Math.random()<(m.boss?.6:GEARP))items.push({x:m.x+16,y:m.y+10,k:'gear',g:make(pick(Object.keys(SLOT)),DROP[m.k],m.boss)});gainXp(D.xp);count(m.k,m.x,m.y);if(m.boss)toast(D.n+' besiegt!');spawnQ.push({k:m.k,t:m.boss?45:9});hud();saveT=Math.max(saveT,m.boss?5:3.6)}}
+ if(m.hp<=0){const D=werte(m);S.kills++;fxn('tod',m.boss?1:.45,{x:m.x,y:m.y,r:now,m:{...m,weh:now+9,cd:0,go:0}});fxn('welle',.35,{x:m.x,y:m.y,el,z:m.boss?150:42,bo:1});streu(m.x,m.y-m.r,el,m.boss?30:9,m.boss?260:150);if(m.boss){jubeln(3);if(!calm)shake=9}puff(m.x,m.y,m.k==='slime'?m.col:'#fff4ea',m.boss?40:12);let c=Math.round(R(...D.c)*gold()),n=Math.min(m.boss?14:3,c);for(let i=0;i<n;i++)items.push({x:m.x+R(-20,20)*(m.boss?3:1),y:m.y+R(-12,12)*(m.boss?3:1),k:'coin',v:Math.floor(c/n)+(i<c%n?1:0)});if(Math.random()<OREP||m.boss||m.ur)items.push({x:m.x-14,y:m.y+8,k:'ore',v:m.boss?m.ur?16:8:m.ur?3:1});if(Math.random()<(m.boss?m.ur?1:.6:m.ur?.15:GEARP))items.push({x:m.x+16,y:m.y+10,k:'gear',g:make(pick(Object.keys(SLOT)),m.ur?Math.min(5,DROP[m.k]+1):DROP[m.k],m.boss||m.ur)});gainXp(D.xp);count(m.k,m.x,m.y);if(m.ur)count(artM(m),m.x,m.y);if(m.boss)toast(D.n+' besiegt!');spawnQ.push({k:m.k,ur:m.ur,t:m.boss?m.ur?20:45:m.ur?6:9});hud();saveT=Math.max(saveT,m.boss?5:3.6)}}
 function hurtP(d,ax,ay){if(inv>0)return;d=Math.max(1,Math.round(d*(1-S.arm*.09)*(1-Math.min(30,tot('abwehr'))*.015)*(bf.schild>0?.3:1)*R(.85,1.15)));S.hp-=d;{const v=skl('dornen'),m=v&&closest(ax,ay,12);if(m)spaeter(.02,()=>hurtM(m,dmg()*v*.4,P0.x,P0.y,50,0,'erde'))}inv=.7;shake=calm?0:6;P0.weh=now+.38;streu(P0.x,P0.y-44,'rot',7,150);pop(P0.x,P0.y-108,'-'+d,'#ff7d95');beep(120,.15,'sawtooth',.04,60);const l=Math.hypot(P0.x-ax,P0.y-ay)||1;move(P0,(P0.x-ax)/l*18,(P0.y-ay)/l*18,12);
  if(S.hp<=0){const lost=Math.floor(S.coins*.1);S.coins-=lost;S.hp=mhp();inv=2;setAuto(false,1);enter(0,850,480);toast(`Du wurdest ins Dorf gerettet${lost?` und hast ${lost} Münzen verloren`:''}.`,3800);save()}hud()}
 const closest=(x,y,r,f)=>{let b=null;for(const m of ms){if(m.hp<=0||f&&!f(m))continue;const d=Math.hypot(m.x-x,m.y-y)-m.r;if(d<r){r=d;b=m}}return b};
@@ -1622,14 +1664,14 @@ const standOpen=()=>{SV.ask=SV.msg='';open('stand')};$('sav').onclick=standOpen;
 /* ---------- Automatik ---------- */
 const LOOT={coin:1,ore:1,gear:1};let auto=false,side=0,sdir=1,chk=0,lx=0,ly=0;
 function setAuto(v,quiet){if(v&&!S.q.length&&!Z){toast('Nimm zuerst im Gildenhaus einen Auftrag an.');v=false}else if(!quiet)toast(v?'Automatik an':'Automatik aus');auto=v;side=chk=0;$('auto').setAttribute('aria-pressed',v)}
-function finish(id){const q=QB(id),o=rank(),c=Math.round(q.c*gold());S.q=S.q.filter(q=>q.id!==id);S.coins+=c;S.fame+=q.f;if(q.tag){q.ok=1;S.done.tag=(S.done.tag||0)+1}else S.done[id]=(S.done[id]||0)+1;fan();toast(`+${c} Münzen`);gainXp(q.x);if(q.lohn){const[t,ra]=q.lohn,g=make(pick(Object.keys(SLOT)),t);g.r=ra;g.b={};for(let i=0;i<ra*(1+Math.ceil(t/2));i++){const k=pick(Object.keys(ST));g.b[k]=(g.b[k]||0)+1}toast(`Geschichte geschafft! ${gname(g)} (${RAR[ra][0]})${stow(g)?'':' wurde zu Erz, Tasche voll'}`,4200)}if(rank()>o)toast(`Gildenrang ${RK[rank()][0]} erreicht!`,3200)}
+function finish(id){const q=QB(id),o=rank(),c=Math.round(q.c*gold());S.q=S.q.filter(q=>q.id!==id);S.coins+=c;S.fame+=q.f;if(q.tag){q.ok=1;S.done.tag=(S.done.tag||0)+1}else S.done[id]=(S.done[id]||0)+1;fan();toast(`+${c} Münzen`);gainXp(q.x);if(q.lohn){const[t,ra]=q.lohn,g=make(pick(Object.keys(SLOT)),t);g.r=ra;g.b={};for(let i=0;i<ra*(1+Math.ceil(t/2));i++){const k=pick(Object.keys(ST));g.b[k]=(g.b[k]||0)+1}toast(`${q.ge!=null?'Geschichte geschafft! ':'Meisterlohn: '}${gname(g)} (${RAR[ra][0]})${stow(g)?'':' wurde zu Erz, Tasche voll'}`,4200)}if(rank()>o)toast(`Gildenrang ${RK[rank()][0]} erreicht!`,3200)}
 // Liefert die Laufrichtung der Automatik
 function pilot(dt){if(S.hp<mhp()*.4&&S.pot)potion();
  const go=(x,y,st)=>{const dx=x-P0.x,dy=y-P0.y;return Math.hypot(dx,dy)>st?[dx,dy]:[0,0]};
  let d=[0,0];const open=S.q.filter(q=>!full(q)),C=CLS[S.look.cls],
   zone=open.length?(open.find(q=>QB(q.id).z===Z)?Z:QB(open[0].id).z):S.q.length?0:Z;
  const near=closest(P0.x,P0.y,150,m=>m.ang>0),want=open.filter(q=>QB(q.id).z===Z).flatMap(q=>jagd(QB(q.id)));
- let m=near||(zone===Z?closest(P0.x,P0.y,9999,m=>want.length?want.includes(m.k):!m.boss):null),it=null,b=1e9;
+ let m=near||(zone===Z?closest(P0.x,P0.y,9999,m=>want.length?want.includes(m.k)||want.includes(artM(m)):!m.boss):null),it=null,b=1e9;
  if(zone===Z&&!near)for(const i of items)if(LOOT[i.k]||want.includes(i.k)){const q=Math.hypot(i.x-P0.x,i.y-P0.y);if(q<b&&(!LOOT[i.k]||q<260)){b=q;it=i}}
  if(it&&(!m||!near&&b<Math.hypot(m.x-P0.x,m.y-P0.y)))d=go(it.x,it.y,6);
  else if(m){const q=Math.hypot(m.x-P0.x,m.y-P0.y)-m.r,rg=S.look.cls==='krieger'?34:C.rg*.6;if(q<rg+15){mouse=null;attack();if(scd<=0&&(m.boss||m.hp>dmg()*2))special()}d=q>rg?[m.x-P0.x,m.y-P0.y]:[0,0]}
@@ -1651,10 +1693,10 @@ function step(dt){if(stopp>0){stopp-=dt;dt*=.15}wirb=Math.max(0,wirb-dt);hop=Mat
  if(!Z&&S.hp<mhp()){S.hp=Math.min(mhp(),S.hp+mhp()*.12*dt);hud()}
  near=null;if(!Z)for(const b of HO)if(Math.abs(P0.x-b.x)<50&&P0.y>b.y-5&&P0.y<b.y+62)near=b.id;
  const lab=near?HO.find(b=>b.id===near).n+' betreten':'';if($('act').hidden===!!near)$('act').hidden=!near;if(near&&$('act').textContent!==lab)$('act').textContent=lab;
- for(const m of[...ms]){const D=MON[m.k];m.hurt-=dt;m.cd-=dt;m.ang-=dt;if(m.eis>0){m.eis-=dt;m.cd=Math.max(m.cd,.3);m.hurt=0;m.go=0;m.vx=m.vy=0;continue}let tg=P0;{let b=Math.hypot(P0.x-m.x,P0.y-m.y);for(const a of crew)if(!a.ko){const q=(Math.hypot(a.x-m.x,a.y-m.y)+20)*(CREW[a.i].k==='ritter'?.55:1);if(q<b){b=q;tg=a}}}const dx=tg.x-m.x,dy=tg.y-m.y,d=Math.hypot(dx,dy)||1;let vx=0,vy=0;m.go=0;
+ for(const m of[...ms]){const D=m.ur?m.D||=werte(m):MON[m.k];m.hurt-=dt;m.cd-=dt;m.ang-=dt;if(m.eis>0){m.eis-=dt;m.cd=Math.max(m.cd,.3);m.hurt=0;m.go=0;m.vx=m.vy=0;continue}let tg=P0;{let b=Math.hypot(P0.x-m.x,P0.y-m.y);for(const a of crew)if(!a.ko){const q=(Math.hypot(a.x-m.x,a.y-m.y)+20)*(CREW[a.i].k==='ritter'?.55:1);if(q<b){b=q;tg=a}}}const dx=tg.x-m.x,dy=tg.y-m.y,d=Math.hypot(dx,dy)||1;let vx=0,vy=0;m.go=0;
   if(d<(m.boss?300:Z===1&&m.k==='slime'?120:190)||m.ang>0&&d<620){m.ang=Math.max(m.ang,1);if(d>m.r+10){vx=dx/d*D.s;vy=dy/d*D.s}
    if(d<m.r+18&&m.cd<=0){m.cd=1.1;m.ag=now+.34;m.ax=dx/d;m.ay=dy/d;{const X=tg.x,Y=tg.y-34;if(m.boss){einschlag(m.x+dx/d*m.r,m.y+dy/d*m.r*.6,92,m.k==='king'?'eis':'feuer');zisch(.1,320,.4)}else if(m.k==='goblin'||m.k==='skel')hieb(m.x,m.y-26,[dx/d,dy/d],m.k==='skel'?1:0,m.k==='skel'?'schatten':'rot',50);else if(m.k==='slime')streu(X,Y,'gift',7,120);else fxn('biss',.3,{x:X,y:Y,el:'rot'})}tg===P0?hurtP(D.d,m.x,m.y):hurtC(tg,D.d);if(!ms.length||!ms.includes(m))return}
-   if(m.k==='dragon'&&d>90&&m.cd<=0){m.cd=1.9;const X=m.x+Math.sign(m.fx||-1)*96,Y=m.y-112,a=Math.atan2(tg.y-34-Y,tg.x-X);for(const o of[-.24,0,.24])shots.push({x:X,y:Y,vx:Math.cos(a+o)*250,vy:Math.sin(a+o)*250,d:26,l:2.2,k:'fire',foe:1,el:'feuer'});beep(90,.4,'sawtooth',.05,50)}}
+   if(m.k==='dragon'&&d>90&&m.cd<=0){m.cd=1.9;const X=m.x+Math.sign(m.fx||-1)*96,Y=m.y-112,a=Math.atan2(tg.y-34-Y,tg.x-X);for(const o of[-.24,0,.24])shots.push({x:X,y:Y,vx:Math.cos(a+o)*250,vy:Math.sin(a+o)*250,d:m.ur?Math.round(D.d*.7):26,l:2.2,k:'fire',foe:1,el:'feuer'});beep(90,.4,'sawtooth',.05,50)}}
   else{m.w-=dt;if(m.w<0){m.w=R(1.5,4);const a=Math.hypot(m.x-m.hx,m.y-m.hy)>130?Math.atan2(m.hy-m.y,m.hx-m.x):R(0,T),g=Math.random()<.6;m.wx=g?Math.cos(a):0;m.wy=g?Math.sin(a):0}vx=(m.wx||0)*D.s*.4;vy=(m.wy||0)*D.s*.4;if(m.hp<m.mx)m.hp=Math.min(m.mx,m.hp+m.mx*.08*dt)}
   m.go=vx||vy;if(Math.abs(vx)>3)m.fx=vx;for(const o of ms)if(o!==m){const a=m.x-o.x,b=m.y-o.y,q=Math.hypot(a,b);if(q&&q<(m.r+o.r)*.8){vx+=a/q*40;vy+=b/q*40}}
   move(m,(vx+m.vx)*dt,(vy+m.vy)*dt,m.boss?6:m.r*.7,m.k==='bat'||m.boss);m.vx*=.0008**dt;m.vy*=.0008**dt}
@@ -1667,7 +1709,7 @@ function step(dt){if(stopp>0){stopp-=dt;dt*=.15}wirb=Math.max(0,wirb-dt);hop=Mat
   else if(i.k==='ore'||i.k==='gear'){if(d<110){i.x+=dx/d*260*dt;i.y+=dy/d*260*dt}if(d<22){i.x0=1;if(i.k==='ore'){S.ore+=i.v;count('ore',i.x,i.y-16,i.v);pop(i.x,i.y-60,`+${i.v} Erz`,'#a9c6e4');beep(500,.09,'square',.03,700)}else{const n=`${gname(i.g)} (${RAR[i.g.r][0]})`;toast(stow(i.g)?n+' gefunden!':'Tasche voll: '+n+' wurde zu Erz',3200);fan()}hud();saveT=Math.max(saveT,3.6)}}
   else if(d<30&&gesucht(i.k)){i.x0=1;count(i.k,i.x,i.y);beep(600,.1,'sine',.08,900);if(!FUND.includes(i.k)||gesucht(i.k))spawnQ.push({g:i.k,t:12});hud();save()}}
  items=items.filter(i=>!i.x0);
- for(const q of spawnQ)if((q.t-=dt)<=0)q.g?putItem(q.g):spawn(q.k);spawnQ=spawnQ.filter(q=>q.t>0);
+ for(const q of spawnQ)if((q.t-=dt)<=0){const n=q.ur&&stark(Z).includes(q.k);if(q.g)putItem(q.g);else if(!q.ur||n||MON[q.k].boss)spawn(q.k,n?1:0)}spawnQ=spawnQ.filter(q=>q.t>0);
  for(const f of fx){f.l-=dt;if(f.l<=0&&f.end)f.end();if(f.k){if(f.vx!=null){if(f.el)f.vy+=EL[f.el].g*dt;const u=.12**dt;f.vx*=u;f.vy*=u;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.vr)f.r+=f.vr*dt}}else if(f.p){f.x+=f.vx*dt;f.y+=f.vy*dt}else if(f.s)f.y-=42*dt}fx=fx.filter(f=>f.l>0);
  uiStep(dt);if((saveT+=dt)>5){saveT=0;save()}}
 // Boden samt Schatten fester Dinge in Kacheln, Punkt für Punkt in Bildschirmauflösung
